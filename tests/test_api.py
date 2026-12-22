@@ -108,6 +108,24 @@ class ApiTests(unittest.TestCase):
             response=self.client.post('/api/sessions',data=json.dumps(data),content_type='application/json',headers=self.headers)
             self.assertEqual(response.status_code,400)
 
+    def test_cloud_requires_configured_host_and_allows_https_origin(self):
+        host='tryout.pythonanywhere.com'
+        cloud=create_app(self.private,public_host=host,sqlite_wal=False)
+        client=cloud.test_client()
+        base='http://'+host
+        auth=client.get('/api/auth',base_url=base)
+        self.assertEqual(auth.status_code,200)
+        self.assertTrue(auth.json['authenticated'])
+        self.assertTrue(client.get_cookie('session',domain=host).secure)
+        self.assertTrue(client.get_cookie('skd_browser',domain=host).secure)
+        self.assertEqual(client.get('/api/auth',base_url='http://other.example').status_code,400)
+        headers={'Origin':'https://'+host,'X-CSRF-Token':auth.json['csrf']}
+        result=client.post('/api/participant',base_url=base,headers=headers,json={'name':'Nisa'})
+        self.assertEqual(result.json,{'name':'Nisa'})
+        headers['Origin']=base
+        result=client.post('/api/participant',base_url=base,headers=headers,json={'name':'Nisa'})
+        self.assertEqual(result.status_code,403)
+
     def test_lan_open_by_default_even_with_old_password_file(self):
         base='http://192.168.1.10:8767'
         set_password(self.private,'a-long-local-password')

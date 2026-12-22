@@ -31,10 +31,10 @@ def connect(path):
     finally:
         db.close()
 
-def initialize(path):
+def initialize(path,*,wal=True):
     Path(path).parent.mkdir(parents=True,exist_ok=True)
     with connect(path) as db:
-        db.execute('PRAGMA journal_mode=WAL')
+        db.execute('PRAGMA journal_mode=WAL' if wal else 'PRAGMA journal_mode=DELETE')
         db.executescript('''
         CREATE TABLE IF NOT EXISTS banks(version TEXT PRIMARY KEY, installed REAL NOT NULL, metadata TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS questions(version TEXT NOT NULL REFERENCES banks(version), id TEXT NOT NULL,
@@ -75,9 +75,9 @@ def install_bank(path, version, questions, metadata):
         db.execute("INSERT OR REPLACE INTO settings VALUES('active_bank',?)",(version,))
 
 class Engine:
-    def __init__(self,path,clock=time.time,rng=None):
+    def __init__(self,path,clock=time.time,rng=None,*,wal=True):
         self.path=Path(path); self.clock=clock; self.rng=rng or random.SystemRandom()
-        initialize(self.path)
+        initialize(self.path,wal=wal)
 
     def config(self):
         with connect(self.path) as db:

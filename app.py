@@ -23,7 +23,7 @@ def set_password(private_dir,password):
     temporary.write_text(json.dumps({'password_hash':generate_password_hash(password),'generation':secrets.token_hex(16)}),encoding='utf-8')
     temporary.replace(target)
 
-def create_app(private_dir=None,lan=False,*,require_password=False):
+def create_app(private_dir=None,lan=False,*,require_password=False,public_host=None,sqlite_wal=True):
     private=Path(private_dir or ROOT/'private'); private.mkdir(parents=True,exist_ok=True)
     auth_path=private/'auth.json'
     if require_password and not auth_path.exists():
@@ -34,9 +34,9 @@ def create_app(private_dir=None,lan=False,*,require_password=False):
     except FileExistsError: pass
     app=Flask(__name__,static_folder=None)
     app.config.update(SECRET_KEY=secret_path.read_bytes(),MAX_CONTENT_LENGTH=16384,
-        SESSION_COOKIE_HTTPONLY=True,SESSION_COOKIE_SAMESITE='Strict',
+        SESSION_COOKIE_HTTPONLY=True,SESSION_COOKIE_SAMESITE='Strict',SESSION_COOKIE_SECURE=bool(public_host),
         PERMANENT_SESSION_LIFETIME=timedelta(hours=12))
-    engine=Engine(private/'skd.sqlite3'); app.extensions['engine']=engine
+    engine=Engine(private/'skd.sqlite3',wal=sqlite_wal); app.extensions['engine']=engine
 
     profile_cookie='skd_browser'
     signer=URLSafeSerializer(app.secret_key,salt=profile_cookie)
@@ -69,14 +69,16 @@ def create_app(private_dir=None,lan=False,*,require_password=False):
     @app.before_request
     def guard():
         host=request.host.split(':')[0].strip('[]')
-        if host not in ('localhost','127.0.0.1'):
+        if public_host and request.host!=public_host:
+            raise DomainError('Host tidak diizinkan.',400)
+        if not public_host and host not in ('localhost','127.0.0.1'):
             try: permitted=lan and ipaddress.ip_address(host).is_private
             except ValueError: permitted=False
             if not permitted: raise DomainError('Host tidak diizinkan.',400)
         if request.headers.get('Sec-Fetch-Site')=='cross-site': raise DomainError('Permintaan lintas situs ditolak.',403)
         if request.method not in ('GET','HEAD','OPTIONS'):
             origin=request.headers.get('Origin')
-            if origin and (urlsplit(origin).netloc!=request.host or urlsplit(origin).scheme!=request.scheme):
+            if origin and (urlsplit(origin).netloc!=request.host or urlsplit(origin).scheme!=('https' if public_host else request.scheme)):
                 raise DomainError('Origin tidak diizinkan.',403)
             token=request.headers.get('X-CSRF-Token','')
             if not session.get('csrf') or not secrets.compare_digest(session['csrf'],token): raise DomainError('Token keamanan tidak sesuai. Muat ulang halaman.',403)
@@ -90,7 +92,7 @@ def create_app(private_dir=None,lan=False,*,require_password=False):
             'Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"})
         if g.get('remember_profile'):
             response.set_cookie(profile_cookie,signer.dumps(g.profile),max_age=365*24*60*60,
-                httponly=True,samesite='Strict',secure=request.is_secure)
+                httponly=True,samesite='Strict',secure=bool(public_host) or request.is_secure)
         return response
 
     @app.errorhandler(DomainError)
@@ -111,7 +113,7 @@ def create_app(private_dir=None,lan=False,*,require_password=False):
     def auth_state():
         if logged_in():
             browser=profile()
-            if not lan and not request.cookies.get(profile_cookie):
+            if not lan and not public_host and not request.cookies.get(profile_cookie):
                 engine.claim_legacy(browser)
         return jsonify(authenticated=logged_in(),password_required=auth_settings() is not None,csrf=csrf())
 
@@ -136,7 +138,7 @@ def create_app(private_dir=None,lan=False,*,require_password=False):
         if not ok: raise DomainError('Kata sandi tidak sesuai.',401)
         session.clear(); session['auth_generation']=auth['generation']; session.permanent=True
         browser=profile()
-        if not lan and not request.cookies.get(profile_cookie):
+        if not lan and not public_host and not request.cookies.get(profile_cookie):
             engine.claim_legacy(browser)
         return jsonify(authenticated=True,csrf=csrf())
 
