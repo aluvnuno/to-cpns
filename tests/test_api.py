@@ -108,6 +108,24 @@ class ApiTests(unittest.TestCase):
             response=self.client.post('/api/sessions',data=json.dumps(data),content_type='application/json',headers=self.headers)
             self.assertEqual(response.status_code,400)
 
+    def test_pages_browser_profile_and_preflight(self):
+        origin='https://aluvnuno.github.io'
+        base='https://aluvnuno.pythonanywhere.com'
+        cloud=create_app(self.private,public_host='aluvnuno.pythonanywhere.com',pages_origin=origin)
+        client=cloud.test_client(use_cookies=False)
+        headers={'Origin':origin,'Sec-Fetch-Site':'cross-site'}
+        preflight=client.options('/api/participant',base_url=base,headers=headers)
+        self.assertEqual(preflight.status_code,204)
+        self.assertEqual(preflight.headers['Access-Control-Allow-Origin'],origin)
+        self.assertEqual(client.get('/api/participant',base_url=base,headers=headers).status_code,401)
+        auth=client.get('/api/auth',base_url=base,headers=headers)
+        self.assertEqual(auth.status_code,200)
+        headers['Authorization']='Bearer '+auth.json['browser_token']
+        self.assertEqual(client.post('/api/participant',base_url=base,headers=headers,json={'name':'Sita'}).status_code,200)
+        self.assertEqual(client.get('/api/participant',base_url=base,headers=headers).json,{'name':'Sita'})
+        headers['Origin']='https://other.example'
+        self.assertEqual(client.get('/api/participant',base_url=base,headers=headers).status_code,403)
+
     def test_cloud_requires_configured_host_and_allows_https_origin(self):
         host='tryout.pythonanywhere.com'
         cloud=create_app(self.private,public_host=host,sqlite_wal=False)

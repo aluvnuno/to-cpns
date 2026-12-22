@@ -9,7 +9,7 @@ from datetime import timedelta
 from pathlib import Path
 from urllib.parse import urlsplit
 from flask import Flask, g, jsonify, request, session, send_from_directory
-from itsdangerous import BadSignature, URLSafeSerializer
+from itsdangerous import BadSignature, URLSafeSerializer, URLSafeTimedSerializer
 from werkzeug.exceptions import HTTPException
 from werkzeug.security import check_password_hash, generate_password_hash
 from exam import DomainError, Engine, connect
@@ -23,7 +23,9 @@ def set_password(private_dir,password):
     temporary.write_text(json.dumps({'password_hash':generate_password_hash(password),'generation':secrets.token_hex(16)}),encoding='utf-8')
     temporary.replace(target)
 
-def create_app(private_dir=None,lan=False,*,require_password=False,public_host=None,sqlite_wal=True):
+def create_app(private_dir=None,lan=False,*,require_password=False,public_host=None,sqlite_wal=True,pages_origin=None):
+    if pages_origin and (not public_host or require_password):
+        raise ValueError("GitHub Pages memerlukan mode HTTPS publik tanpa kata sandi.")
     private=Path(private_dir or ROOT/'private'); private.mkdir(parents=True,exist_ok=True)
     auth_path=private/'auth.json'
     if require_password and not auth_path.exists():
@@ -40,6 +42,9 @@ def create_app(private_dir=None,lan=False,*,require_password=False,public_host=N
 
     profile_cookie='skd_browser'
     signer=URLSafeSerializer(app.secret_key,salt=profile_cookie)
+
+    pages_signer=URLSafeTimedSerializer(app.secret_key,salt='skd-pages-browser')
+    pages_lifetime=365*24*60*60
 
     def profile():
         if 'profile' not in g:
@@ -75,6 +80,21 @@ def create_app(private_dir=None,lan=False,*,require_password=False,public_host=N
             try: permitted=lan and ipaddress.ip_address(host).is_private
             except ValueError: permitted=False
             if not permitted: raise DomainError('Host tidak diizinkan.',400)
+        if pages_origin and request.path.startswith('/api/') and request.headers.get('Origin')==pages_origin:
+            g.pages=True
+            if request.method=='OPTIONS': return '',204
+            token=request.headers.get('Authorization','')
+            if token.startswith('Bearer '):
+                try:
+                    g.profile=pages_signer.loads(token[7:],max_age=pages_lifetime)
+                except BadSignature:
+                    pass
+            if request.path=='/api/auth' and request.method=='GET': return
+            if 'profile' not in g:
+                raise DomainError('Profil browser perlu dimuat ulang.',401)
+            if request.path in ('/api/login','/api/logout'):
+                raise DomainError('Akses ini tidak memerlukan login.',404)
+            return
         if request.headers.get('Sec-Fetch-Site')=='cross-site': raise DomainError('Permintaan lintas situs ditolak.',403)
         if request.method not in ('GET','HEAD','OPTIONS'):
             origin=request.headers.get('Origin')
@@ -90,7 +110,16 @@ def create_app(private_dir=None,lan=False,*,require_password=False,public_host=N
         response.headers.update({'Cache-Control':'no-store','X-Content-Type-Options':'nosniff',
             'Referrer-Policy':'no-referrer','X-Frame-Options':'DENY',
             'Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"})
-        if g.get('remember_profile'):
+        if pages_origin:
+            response.vary.add('Origin')
+        if g.get('pages'):
+            response.headers.update({
+                'Access-Control-Allow-Origin':pages_origin,
+                'Access-Control-Allow-Methods':'GET, POST, PATCH, OPTIONS',
+                'Access-Control-Allow-Headers':'Authorization, Content-Type',
+                'Access-Control-Max-Age':'600',
+            })
+        elif g.get('remember_profile'):
             response.set_cookie(profile_cookie,signer.dumps(g.profile),max_age=365*24*60*60,
                 httponly=True,samesite='Strict',secure=bool(public_host) or request.is_secure)
         return response
@@ -111,6 +140,9 @@ def create_app(private_dir=None,lan=False,*,require_password=False,public_host=N
 
     @app.get('/api/auth')
     def auth_state():
+        if g.get('pages'):
+            browser=g.get('profile') or secrets.token_urlsafe(24)
+            return jsonify(authenticated=True,password_required=False,browser_token=pages_signer.dumps(browser))
         if logged_in():
             browser=profile()
             if not lan and not public_host and not request.cookies.get(profile_cookie):

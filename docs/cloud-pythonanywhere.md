@@ -29,5 +29,11 @@ Gunakan satu web app PythonAnywhere. Paket gratis memiliki satu worker dan perlu
 
 Saat memperbarui aplikasi, jalankan `git pull --ff-only` dari `~/to-cpns`, perbarui dependensi bila berubah, lalu klik **Reload**. Simpan cadangan database dan `secret.key` secara privat untuk memulihkan riwayat beserta akses profil.
 
+## Frontend GitHub Pages
+
+Di konfigurasi WSGI, setel `SKD_PAGES_ORIGIN` ke `https://aluvnuno.github.io` sebelum mengimpor `application`. Muat ulang server setelah mengubah konfigurasi. Branch `gh-pages` memuat frontend publik. Untuk memperbaruinya, jalankan `python tools/build_pages.py <folder-gh-pages> https://aluvnuno.pythonanywhere.com` dari repositori sumber, lalu commit dan push folder hasil build melalui checkout branch `gh-pages`.
+
+Profil di alamat GitHub Pages disimpan secara terpisah di browser dari profil yang dibuat langsung di alamat PythonAnywhere. Keduanya berbagi data leaderboard di server.
+
 - [Paket gratis PythonAnywhere](https://help.pythonanywhere.com/pages/FreeAccountsFeatures/)
 - [Panduan Flask di PythonAnywhere](https://help.pythonanywhere.com/pages/Flask/)

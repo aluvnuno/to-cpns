@@ -1,16 +1,22 @@
 'use strict';
 const $=id=>document.getElementById(id);
 const make=(tag,text,className)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(className)e.className=className;return e;};
+const apiOrigin=document.querySelector('meta[name="skd-api-origin"]')?.content||'';
+const profileStorageKey='to-cpns-browser-token';
+let browserToken=apiOrigin?localRead(profileStorageKey,''):'';
 let csrf='',config=null,exam=null,queue=null,index=0,review=[],activeId=null,clockBase=null,view='home',retryDelay=2000,nextRetry=0,timeoutBusy=false;
 function notice(message){$('notice').textContent=message||'';$('notice').hidden=!message;}
 function show(name){view=name;for(const v of ['login','home','exam','result'])$(v+'-view').hidden=v!==name;}
 async function api(path,method='GET',data){
-  const headers={};if(method!=='GET')headers['X-CSRF-Token']=csrf;
+  const headers={};
+  if(apiOrigin){
+    if(browserToken)headers.Authorization='Bearer '+browserToken;
+  }else if(method!=='GET')headers['X-CSRF-Token']=csrf;
   if(data!==undefined)headers['Content-Type']='application/json';
-  let response;try{response=await fetch(path,{method,headers,credentials:'same-origin',body:data===undefined?undefined:JSON.stringify(data)});}catch{throw new Error('Koneksi terputus. Perubahan masih menunggu penyimpanan.');}
+  let response;try{response=await fetch(apiOrigin+path,{method,headers,credentials:apiOrigin?'omit':'same-origin',body:data===undefined?undefined:JSON.stringify(data)});}catch{throw new Error('Koneksi terputus. Perubahan masih menunggu penyimpanan.');}
   const value=await response.json();if(!response.ok)throw Object.assign(new Error(value.error||'Permintaan gagal.'),{status:response.status});return value;
 }
-async function attempt(action){try{await action();}catch(error){notice(error.message);if(error.status===401){show('login');}else if(error.status===410){queue?.clear();await home();}}}
+async function attempt(action){try{await action();}catch(error){notice(error.message);if(error.status===401&&!apiOrigin){show('login');}else if(error.status===410){queue?.clear();await home();}}}
 function localRead(key,fallback){try{return JSON.parse(localStorage.getItem(key))??fallback;}catch{return fallback;}}
 function localWrite(key,value){try{localStorage.setItem(key,JSON.stringify(value));}catch{notice('Penyimpanan browser tidak tersedia. Tetap buka tab sampai server mengonfirmasi penyimpanan.');}}
 function pendingKey(sid){return 'skd-pending-'+sid;}
@@ -19,7 +25,9 @@ function dates(epoch){return new Date(epoch*1000).toLocaleString('id-ID',{dateSt
 function modeLabel(mode){return config?.modes[mode]?.label||mode;}
 
 async function bootstrap(){
-  const auth=await api('/api/auth');csrf=auth.csrf;$('logout').hidden=!auth.password_required;
+  const auth=await api('/api/auth');
+  if(apiOrigin){browserToken=auth.browser_token;localWrite(profileStorageKey,browserToken);}
+  csrf=auth.csrf;$('logout').hidden=!auth.password_required;
   if(!auth.authenticated){show('login');return;}await home();
 }
 async function home(){
