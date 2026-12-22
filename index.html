@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light"><title>SKD · Ruang Latihan</title>
+  <link rel="stylesheet" href="./static/style.css?v=leaderboard">
+  <script defer src="./static/queue.js"></script><script defer src="./static/app.js?v=cloud-pages"></script>
+<meta name="skd-api-origin" content="https://aluvnuno.pythonanywhere.com">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https://aluvnuno.pythonanywhere.com; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+</head>
+<body>
+<header class="site-header"><div class="header-inner"><a href="./" class="brand"><span class="monogram" aria-hidden="true">S</span><span>Simulasi CAT SKD<small>Ruang Latihan CPNS</small></span></a><nav aria-label="Utama"><button id="home-button" class="quiet">Dasbor</button><button id="logout" class="quiet" hidden>Keluar</button></nav></div></header>
+<main>
+  <p id="notice" class="notice" role="alert" hidden></p>
+  <section id="login-view" hidden class="card narrow">
+    <p class="eyebrow">PROFIL PRIBADI</p><h1>Selamat datang kembali.</h1><p>Masuk untuk melanjutkan latihan di browser ini.</p>
+    <form id="login-form"><label for="password">Kata sandi</label><input id="password" type="password" autocomplete="current-password" required maxlength="512"><button type="submit" class="primary">Masuk</button></form>
+  </section>
+  <section id="home-view" hidden>
+    <div class="intro"><h1>Daftar simulasi</h1><p>Pilih paket untuk melihat rincian dan memulai latihan.</p></div>
+    <form id="participant-form" class="card" hidden>
+      <h2>Nama peserta</h2>
+      <label for="participant-name">Nama yang tampil di papan peringkat</label>
+      <input id="participant-name" type="text" autocomplete="name" minlength="2" maxlength="60" required>
+      <button type="submit" class="primary">Simpan nama</button>
+    </form>
+    <p id="participant-display"></p>
+    <button id="resume-button" class="primary" hidden>Lanjutkan sesi aktif →</button>
+    <form id="start-form">
+      <div id="catalog" class="catalog">
+        <article class="card package"><span class="package-icon" aria-hidden="true">▤</span><h2>Simulasi SKD standar</h2><dl><dt>Jumlah soal</dt><dd>110 soal</dd><dt>Durasi standar</dt><dd>100 menit</dd></dl><button type="button" data-mode="standard" aria-label="Lihat detail simulasi SKD standar">Lihat detail ujian →</button></article>
+        <article class="card package"><span class="package-icon" aria-hidden="true">◷</span><h2>Latihan singkat</h2><dl><dt>Jumlah soal</dt><dd>60 soal</dd><dt>Durasi standar</dt><dd>55 menit</dd></dl><button type="button" data-mode="short" aria-label="Lihat detail latihan singkat">Lihat detail ujian →</button></article>
+      </div>
+      <div id="setup" hidden><button id="back-catalog" class="quiet" type="button">← Daftar simulasi</button>
+        <div class="setup-grid"><section class="card info-panel"><h2 id="package-title" tabindex="-1"></h2><div class="panel-content"><h3>Materi ujian</h3><dl id="materials"></dl><h3>Pengaturan waktu</h3>
+        <label class="check-row"><input id="timer-enabled" type="checkbox" checked>Gunakan timer</label>
+        <label class="check-row" id="accessible-row"><input id="accessible" type="checkbox">Gunakan durasi aksesibilitas 130 menit</label></div></section>
+        <aside><section class="card tips"><h2>Perhatian penting</h2><ul><li>Jawaban tersimpan otomatis setelah dikonfirmasi server.</li><li>Anda dapat melanjutkan sesi dari dasbor.</li><li>Jika timer aktif, waktu terus berjalan saat halaman ditutup.</li></ul></section>
+        <button id="start-button" class="primary" type="submit">Mulai ujian sekarang →</button></aside></div></div>
+    </form>
+    <section class="card"><h2>Analisis tryout</h2><p class="small muted">Riwayat ini terhubung ke profil browser Anda.</p>
+      <div id="overall-stats"></div><div id="subtest-stats"></div>
+    </section>
+    <section class="card" aria-labelledby="leaderboard-title">
+      <h2 id="leaderboard-title">Papan peringkat</h2>
+      <p class="small muted">Skor terbaik tiap peserta untuk paket yang dipilih.</p>
+      <div class="filters"><label>Paket
+        <select id="leaderboard-mode"><option value="standard">SKD standar</option><option value="short">Latihan singkat</option></select>
+      </label><button type="button" id="refresh-leaderboard">Perbarui</button></div>
+      <p id="leaderboard-status" role="status"></p>
+      <table id="leaderboard-table" hidden>
+        <thead><tr><th scope="col">Peringkat</th><th scope="col">Peserta</th><th scope="col">Skor</th></tr></thead>
+        <tbody id="leaderboard-rows"></tbody>
+      </table>
+    </section>
+    <section class="card"><h2>Riwayat latihan</h2><div id="history"></div></section>
+    <details class="bank-details"><summary>Informasi bank soal</summary><div id="bank-counts" class="bank-counts"></div><p id="audit-status" class="muted"></p></details>
+    <p class="footnote">Latihan independen, bukan produk resmi BKN. Memenuhi ambang simulasi tidak menjamin kelulusan CPNS.</p>
+  </section>
+  <section id="exam-view" hidden>
+    <div class="exam-bar"><div><p id="exam-mode"></p><h1 id="exam-title" class="compact-title">Simulasi CAT SKD</h1></div><div class="meter"><div class="progress-row"><span id="progress-text"></span><span id="save-status" role="status"></span></div><progress id="progress" aria-label="Soal terjawab" value="0" max="110"></progress></div><div class="clock-box"><small>Sisa waktu</small><strong id="timer" role="timer">—</strong><span id="timer-warning"></span></div></div>
+    <div id="conflict-box" class="notice" hidden><p>Perubahan belum tersimpan atau terjadi konflik. Periksa jawaban sebelum melanjutkan.</p><button id="retry-save">Coba simpan lagi</button><button id="reload-server">Gunakan jawaban server</button><button id="keep-mine">Terapkan perubahan saya</button></div>
+    <div class="exam-grid"><article class="card question-card"><p id="question-number" class="eyebrow"></p><span id="subtest"></span><h2 id="question" tabindex="-1"></h2><div id="question-figure"></div><fieldset id="options"><legend class="sr-only">Pilihan jawaban</legend></fieldset>
+      <div class="question-tools"><button type="button" id="skip-question">Lewatkan &gt;&gt;&gt;</button></div>
+      <div class="question-nav"><button type="button" id="previous">← Sebelumnya</button><button type="button" id="next" disabled class="primary">Selanjutnya →</button></div>
+    </article><aside><details id="navigator" class="card" open><summary>Navigasi soal</summary><div id="category-nav" class="category-nav"></div><div id="question-grid" class="number-grid"></div><p class="small muted">✓ Terjawab · ○ Kosong</p><button id="find-blank">Cari soal kosong</button></details><button id="finish-button" class="finish">Tinjau & selesaikan</button></aside></div>
+  </section>
+  <section id="result-view" hidden>
+    <h1>Hasil simulasi</h1><div class="result-grid"><div id="result-summary" class="card"></div><section class="card info-panel"><h2>Detail ujian</h2><dl id="result-details" class="panel-content"></dl></section></div>
+    <section class="card"><h2>Prioritas belajar</h2><div id="weak-topics"></div><details><summary>Evaluasi seluruh topik</summary><div id="topic-results"></div></details></section>
+    <section class="card"><h2>Pembahasan jawaban</h2><div class="filters"><label>Subtes<select id="review-category" aria-label="Subtes"><option value="all">Semua subtes</option><option>TWK</option><option>TIU</option><option>TKP</option></select></label><label>Jawaban<select id="review-filter" aria-label="Jawaban"><option value="all">Semua jawaban</option><option value="suboptimal">Kurang tepat / belum optimal</option><option value="optimal">Benar / optimal</option><option value="blank">Kosong</option></select></label></div><div id="review-list"></div></section>
+  </section>
+</main>
+<dialog id="submit-dialog"><h2>Akhiri sesi latihan?</h2><p id="submit-summary"></p><label class="check-row" id="blank-confirm-row"><input id="blank-confirm" type="checkbox">Saya ingin mengakhiri sesi dengan soal kosong.</label><p>Jawaban yang sudah dikirim tidak dapat diubah.</p><div class="question-nav"><button id="cancel-submit">Kembali</button><button id="confirm-submit" class="primary">Kirim jawaban</button></div></dialog>
+<footer>SKD / Ruang Latihan <span>Progres tersimpan untuk profil browser ini.</span></footer>
+</body></html>
