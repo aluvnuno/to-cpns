@@ -1,0 +1,30 @@
+{
+  "environment": "Windows-11-10.0.26300-SP0",
+  "python": "3.14.3",
+  "processor": "Intel64 Family 6 Model 158 Stepping 10, GenuineIntel",
+  "users": 3,
+  "network": "loopback HTTP, same PC; NOT physical LAN",
+  "idle_memory": {
+    "processes": 2,
+    "working_set_mb": 50.78,
+    "private_mb": 33.87
+  },
+  "loaded_memory": {
+    "processes": 2,
+    "working_set_mb": 53.4,
+    "private_mb": 36.49
+  },
+  "get_session": {
+    "n": 180,
+    "p50_ms": 10.25,
+    "p95_ms": 52.76,
+    "maximum_ms": 76.03
+  },
+  "save": {
+    "n": 180,
+    "p50_ms": 19.33,
+    "p95_ms": 57.15,
+    "maximum_ms": 102.74
+  },
+  "frontend_bytes": 33069
+}

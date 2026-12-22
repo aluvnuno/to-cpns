@@ -1,0 +1,37 @@
+{
+  "version": "original-0.1-reviewed",
+  "source_files": {
+    "Bank_Latihan_SKD_450.json": {
+      "size": 377408,
+      "sha256": "cf326b8ba2064d4e74fab0bc9b0ada1d50761f2ad63b36a8b980a22af415ad27"
+    },
+    "Bank_Latihan_SKD_450.pdf": {
+      "size": 267420,
+      "sha256": "00c79954070140e0a99100751ae19fb7cfdd023aa07e5277c78d5c95480e43de"
+    }
+  },
+  "source_counts": {
+    "TIU": 150,
+    "TWK": 150,
+    "TKP": 150
+  },
+  "active_counts": {
+    "TIU": 150,
+    "TWK": 150,
+    "TKP": 150
+  },
+  "active_count": 450,
+  "family_counts": {
+    "TWK": 50,
+    "TIU": 15,
+    "TKP": 30
+  },
+  "pdf_comparison": {
+    "items": 450,
+    "mismatches": [],
+    "method": "All IDs, question, topic, family, five options, key, TKP weights, explanation; whitespace-normalized text"
+  },
+  "findings": [],
+  "academic_audit": "Belum lengkap; validasi struktur dan kesesuaian PDF bukan audit akademis.",
+  "summary": "450 soal aktif; 0 dikarantina. PDF/JSON diperiksa; audit akademis belum lengkap."
+}
